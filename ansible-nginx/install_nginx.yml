@@ -1,0 +1,59 @@
+---
+- name: Install and configure Nginx 
+  hosts: webservers
+  become: yes
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+    - name: Install Nginx
+      apt:
+        name: nginx
+        state: present
+
+    - name: Deploy custom nginx config
+      copy:
+        content: |
+          server {
+              listen 80;
+              server_name _;
+
+
+              location / {
+                  root /var/www/html;
+                  index index.html;
+              }
+          }
+        dest: /etc/nginx/sites-available/default
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart Nginx
+
+    - name: Deploy a simple index page
+      copy: 
+        content: |
+          <!DOCTYPE html>
+          <html>
+          <head><title>Welcome</title></head>
+          <body>
+              <h1>Hello from Ansible!</h1>
+              <p>Nginx is running on 10.0.0.14</p>
+          </body>
+          </html>
+        dest: /var/www/html/index.html
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: Ensure Nginx is started and enabled
+      service: 
+        name: nginx
+        state: started
+        enabled: yes
+  handlers:
+    - name: Restart Nginx
+      service: 
+        name: nginx
+        state: restarted
